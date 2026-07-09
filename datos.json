@@ -228,5 +228,20 @@
         "CASOS_ANSIEDAD":0,
         "RAZON_MF":0.84,
         "PCT_DEPRESION":0.1
+    },
+
+    {
+    "Departamento": "Tacna",
+    "Region_Natural": "Costa",
+    "TOTAL_ATENDIDOS": 6259,
+    "CASOS_DEPRESION": 1200,
+    "CASOS_ANSIEDAD": 1800,
+    "Periodo_SocioSanitario": "Post-Pandemia",
+    "MASCULINOS": 2500,
+    "FEMENINOS": 3759
     }
+
+
 ]
+
+ 
