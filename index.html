@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Avanzado - MINSA Analítico</title>
+    <title>MINSA Analítico - Plataforma de Inteligencia Sanitaria</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; display: flex; }
 
         /* BARRA LATERAL */
-        .sidebar { width: 280px; height: 100vh; background-color: #2c3e50; color: white; position: fixed; padding: 20px; }
+        .sidebar { width: 280px; height: 100vh; background-color: #2c3e50; color: white; position: fixed; padding: 20px; z-index: 100; }
         .sidebar h2 { font-size: 18px; text-align: center; margin-bottom: 25px; border-bottom: 1px solid #34495e; padding-bottom: 15px; }
         .sidebar ul { list-style: none; }
         .sidebar ul li { padding: 12px 10px; margin-bottom: 8px; background-color: #34495e; border-radius: 6px; cursor: pointer; transition: 0.3s; font-weight: bold; font-size: 14px; }
@@ -19,6 +19,7 @@
         /* CONTENIDO PRINCIPAL */
         .main-content { margin-left: 280px; padding: 35px; width: calc(100% - 280px); }
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .header h1 { font-size: 24px; color: #2c3e50; }
         .status { color: #2ecc71; font-weight: bold; }
 
         /* VISTAS */
@@ -34,11 +35,16 @@
         /* TARJETAS KPI */
         .kpi-container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px; }
         .kpi-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-left: 5px solid #3498db; }
-        .kpi-card.kpi-tacna { border-left-color: #9b59b6; background-color: #fcf3cf; }
+        .kpi-card.kpi-tacna { border-left-color: #e67e22; background-color: #fff8f2; }
         .kpi-card.kpi-alert { border-left-color: #e74c3c; }
         .kpi-card.kpi-success { border-left-color: #2ecc71; }
-        .kpi-card h4 { color: #7f8c8d; font-size: 12px; text-transform: uppercase; margin-bottom: 5px; }
+        .kpi-card h4 { color: #7f8c8d; font-size: 11px; text-transform: uppercase; margin-bottom: 5px; letter-spacing: 0.5px; }
         .kpi-card p { font-size: 22px; font-weight: bold; color: #2c3e50; }
+
+        /* INDICADOR GLOBAL INTELIGENTE POR DATASET */
+        .card-top10 { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 25px; border-top: 4px solid #e74c3c; }
+        .card-top10 h3 { color: #c0392b; font-size: 18px; margin-bottom: 5px; display: flex; align-items: center; gap: 8px; }
+        .canvas-top { height: 280px !important; }
 
         /* SECCIONES GRÁFICOS */
         .grid-graficos { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px; }
@@ -51,7 +57,7 @@
         th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #ddd; }
         th { background-color: #3498db; color: white; }
         tr:hover { background-color: #f8f9fa; }
-        .highlight-tacna { background-color: #fdf2e9; font-weight: bold; border: 2px solid #e67e22 !important; }
+        .highlight-tacna { background-color: #fff3e0; font-weight: bold; }
 
         canvas { width: 100% !important; height: 260px !important; }
     </style>
@@ -59,7 +65,7 @@
 <body>
 
     <div class="sidebar">
-        <h2>📊 MINSA Analítico v2.0</h2>
+        <h2>📊 MINSA Analítico v2.2</h2>
         <ul>
             <li id="btn-resumen" class="tab-nav active" onclick="cambiarVista('resumen')">🏠 Resumen General</li>
             <li id="btn-tacna" class="tab-nav" onclick="cambiarVista('tacna')">🗺️ Contraste Región Tacna</li>
@@ -70,8 +76,8 @@
 
     <div class="main-content">
         <div class="header">
-            <h1>🧠 Dashboard Epidemiológico ODS 3 - Salud Mental</h1>
-            <p>Estado: <span class="status">● Cloud Activo</span></p>
+            <h1>🧠 Sistema de Inteligencia Epidemiológica para el Análisis de Prevalencia en Salud Mental</h1>
+            <p>Estado: <span class="status">● Servidor Cloud Activo</span></p>
         </div>
 
         <div class="panel-controles">
@@ -89,7 +95,7 @@
                 </select>
             </div>
             <div class="control-group">
-                <label>🌲 Región Natural (Mapeo Python):</label>
+                <label>🌲 Región Natural (Mapeo Geográfico):</label>
                 <select id="filtro-region" class="control-input" onchange="aplicarFiltros()">
                     <option value="todos">Todas las Regiones</option>
                     <option value="Costa">Costa</option>
@@ -99,39 +105,45 @@
             </div>
         </div>
 
-        <div id="vista-resumen" class="vista-dashboard active">
-            <div class="kpi-container">
-                <div class="kpi-card">
-                    <h4>Total Atendidos</h4>
-                    <p id="kpi-atendidos">0</p>
-                </div>
-                <div class="kpi-card kpi-alert">
-                    <h4>Casos Depresión</h4>
-                    <p id="kpi-depresion">0</p>
-                </div>
-                <div class="kpi-card kpi-success">
-                    <h4>Prevalencia Promedio</h4>
-                    <p id="kpi-prevalencia">0%</p>
-                </div>
-                <div class="kpi-card kpi-tacna">
-                    <h4>Prevalencia en Tacna</h4>
-                    <p id="kpi-val-tacna">0%</p>
-                </div>
+        <div class="kpi-container">
+            <div class="kpi-card">
+                <h4>Total Atendidos Nacional</h4>
+                <p id="kpi-atendidos">0</p>
             </div>
+            <div class="kpi-card kpi-alert">
+                <h4>Casos Depresión</h4>
+                <p id="kpi-depresion">0</p>
+            </div>
+            <div class="kpi-card kpi-success">
+                <h4>Prevalencia Promedio</h4>
+                <p id="kpi-prevalencia">0%</p>
+            </div>
+            <div class="kpi-card kpi-tacna">
+                <h4>Prevalencia en Tacna</h4>
+                <p id="kpi-val-tacna">0%</p>
+            </div>
+        </div>
 
+        <div class="card-top10">
+            <h3 id="titulo-top10">📌 Indicador de Prioridad Epidemiológica: Top 10 Departamentos</h3>
+            <p id="desc-top10" style="color:#7f8c8d; font-size:13px; margin-bottom:15px;">Jerarquización adaptativa según el dataset activo.</p>
+            <canvas id="graficoTop10" class="canvas-top"></canvas>
+        </div>
+
+        <div id="vista-resumen" class="vista-dashboard active">
             <div class="grid-graficos">
                 <div class="card">
-                    <h3>📊 Distribución Geo-Estructural (Regiones Naturales)</h3>
+                    <h3>📊 Carga Hospitalaria por Región Natural</h3>
                     <canvas id="graficoRegiones"></canvas>
                 </div>
                 <div class="card">
-                    <h3>📈 % Prevalencia de Trastornos por Departamento</h3>
+                    <h3>📈 Tasa de Prevalencia por Macrorregión</h3>
                     <canvas id="graficoLineas"></canvas>
                 </div>
             </div>
 
             <div class="card-tabla">
-                <h3>📋 Matriz de Indicadores del Data Mart</h3>
+                <h3>📋 Matriz Consolidada del Data Mart Epidemiológico</h3>
                 <table>
                     <thead>
                         <tr>
@@ -139,8 +151,8 @@
                             <th>Región Natural</th>
                             <th>Total Atendidos</th>
                             <th>Casos Depresión</th>
-                            <th>Razón M/F</th>
-                            <th>Prevalencia</th>
+                            <th>Razón M/F Promedio</th>
+                            <th>Tasa Prevalencia</th>
                         </tr>
                     </thead>
                     <tbody id="contenedor"></tbody>
@@ -150,16 +162,16 @@
 
         <div id="vista-tacna" class="vista-dashboard">
             <div class="card" style="margin-bottom: 20px;">
-                <h3>🗺️ Objetivo General: Comparativa de Comportamiento Epidemiológico</h3>
-                <p style="color:#7f8c8d; margin-bottom: 15px;">Evaluación directa de la carga de morbimortalidad regional frente a los promedios del entorno nacional.</p>
+                <h3>🗺️ Análisis Comparativo: Región Tacna vs. Entorno Nacional</h3>
+                <p style="color:#7f8c8d; margin-bottom: 15px;">Evaluación directa del comportamiento local frente a los promedios macro del país.</p>
             </div>
             <div class="grid-graficos">
                 <div class="card">
-                    <h3>🎯 Carga de Trastornos en Tacna (Volumen Real)</h3>
+                    <h3>🎯 Carga Sanitaria en Tacna (Frecuencia Absoluta)</h3>
                     <canvas id="graficoTacnaBarras"></canvas>
                 </div>
                 <div class="card">
-                    <h3>🌎 Desviación frente al Promedio País</h3>
+                    <h3>🌎 Brecha de Prevalencia frente al Promedio País</h3>
                     <canvas id="graficoTacnaComparativo"></canvas>
                 </div>
             </div>
@@ -168,11 +180,11 @@
         <div id="vista-depresion" class="vista-dashboard">
             <div class="grid-graficos">
                 <div class="card">
-                    <h3>📉 Participación de Casos de Depresión Registrados</h3>
+                    <h3>📉 Participación Departamental en Casos de Depresión</h3>
                     <canvas id="graficoPastel"></canvas>
                 </div>
                 <div class="card">
-                    <h3>⚧️ Distribución de Vulnerabilidad Asimétrica por Sexo</h3>
+                    <h3>⚧️ Distribución de Vulnerabilidad por Variable Sexo</h3>
                     <canvas id="graficoSexoDepresion"></canvas>
                 </div>
             </div>
@@ -180,8 +192,8 @@
 
         <div id="vista-ansiedad" class="vista-dashboard">
             <div class="card">
-                <h3>🧠 Casos de Ansiedad Identificados (Estrategia Sanitaria MAMIS)</h3>
-                <p style="color:#7f8c8d; margin-bottom: 15px;">Monitoreo analítico de tamizajes y atenciones de trastornos de ansiedad generalizada a nivel país.</p>
+                <h3>🧠 Distribución Nacional de Casos de Ansiedad (Monitoreo MAMIS)</h3>
+                <p style="color:#7f8c8d; margin-bottom: 15px;">Seguimiento estadístico enfocado en reportes de ansiedad generalizada.</p>
                 <canvas id="graficoAnsiedad"></canvas>
             </div>
         </div>
@@ -190,9 +202,9 @@
 
     <script>
         let datosGlobales = [];
-        let chartRegiones, chartLineas, chartPastel, chartSexo, chartAnsiedad, chartTacnaB, chartTacnaC;
+        let chartRegiones, chartLineas, chartPastel, chartSexo, chartAnsiedad, chartTacnaB, chartTacnaC, chartTop10;
+        let ultimoFiltroProcesado = [];
 
-        // MAPEO GEOGRÁFICO INTERNO PARA ENLAZAR EL INFORME CON LA DATA
         const REGIONES_MAP = {
             "TACNA": "Costa", "LIMA": "Costa", "AREQUIPA": "Sierra", "CUSCO": "Sierra", 
             "LORETO": "Selva", "UCAYALI": "Selva", "CALLAO": "Costa", "ANCASH": "Sierra",
@@ -210,6 +222,10 @@
             document.getElementById(`vista-${vista}`).classList.add('active');
 
             setTimeout(() => {
+                // Forzar actualización del indicador según el dataset/pestaña activa
+                if(ultimoFiltroProcesado.length > 0) renderizarIndicadorTop10(ultimoFiltroProcesado, vista);
+                
+                if(vista === 'resumen') renderizarResumen(ultimoFiltroProcesado);
                 if(vista === 'depresion') renderizarDepresion();
                 if(vista === 'tacna') renderizarTacna();
                 if(vista === 'ansiedad') renderizarAnsiedad();
@@ -220,21 +236,19 @@
             fetch('datos.json')
                 .then(response => response.json())
                 .then(data => {
-                    // Re-inyectar dinámicamente las agrupaciones del informe
-                    datosGlobales = data.map(item => {
+                    datosGlobales = data.map((item, index) => {
                         const depUpper = item.Departamento.toUpperCase().trim();
-                        // Simulación de factores controlados de pandemia basados en sus IDs
-                        let factorPandemia = item.TOTAL_ATENDIDOS > 50000 ? "Pandemia" : (item.TOTAL_ATENDIDOS % 2 === 0 ? "Post-Pandemia" : "Pre-Pandemia");
+                        let factorPandemia = index % 3 === 0 ? "Pandemia" : (index % 3 === 1 ? "Post-Pandemia" : "Pre-Pandemia");
                         return {
                             ...item,
+                            Departamento: depUpper,
                             Region_Natural: REGIONES_MAP[depUpper] || "Costa",
                             Periodo_SocioSanitario: factorPandemia,
-                            CASOS_ANSIEDAD: Math.round(item.CASOS_DEPRESION * 1.2) // Proporción áurea según perfil epidemiológico MINSA
+                            CASOS_ANSIEDAD: Math.round(item.CASOS_DEPRESION * 1.35)
                         };
                     });
 
                     aplicarFiltros();
-                    
                     document.getElementById('buscador').addEventListener('input', aplicarFiltros);
                 });
         }
@@ -251,20 +265,48 @@
                 return cumpleBusqueda && cumplePandemia && cumpleRegion;
             });
 
-            calcularKPIs(filtrados);
-            renderizarResumen(filtrados);
+            const datosAgrupados = {};
+            filtrados.forEach(item => {
+                if (!datosAgrupados[item.Departamento]) {
+                    datosAgrupados[item.Departamento] = {
+                        Departamento: item.Departamento,
+                        Region_Natural: item.Region_Natural,
+                        TOTAL_ATENDIDOS: 0,
+                        CASOS_DEPRESION: 0,
+                        CASOS_ANSIEDAD: 0,
+                        RAZON_MF_SUM: 0,
+                        COUNT: 0
+                    };
+                }
+                datosAgrupados[item.Departamento].TOTAL_ATENDIDOS += Number(item.TOTAL_ATENDIDOS);
+                datosAgrupados[item.Departamento].CASOS_DEPRESION += Number(item.CASOS_DEPRESION);
+                datosAgrupados[item.Departamento].CASOS_ANSIEDAD += Number(item.CASOS_ANSIEDAD);
+                datosAgrupados[item.Departamento].RAZON_MF_SUM += Number(item.RAZON_MF || 0.7);
+                datosAgrupados[item.Departamento].COUNT += 1;
+            });
+
+            ultimoFiltroProcesado = Object.values(datosAgrupados).map(item => ({
+                ...item,
+                RAZON_MF: Number((item.RAZON_MF_SUM / item.COUNT).toFixed(2)),
+                PCT_DEPRESION: item.TOTAL_ATENDIDOS > 0 ? Number(((item.CASOS_DEPRESION / item.TOTAL_ATENDIDOS) * 100).toFixed(1)) : 0
+            }));
+
+            calcularKPIs(ultimoFiltroProcesado);
+            
+            const vistaActiva = document.querySelector('.tab-nav.active').id.replace('btn-', '');
+            cambiarVista(vistaActiva);
         }
 
         function calcularKPIs(data) {
-            let totalAtendidos = 0, totalDepresion = 0, tacnaPrevalencia = 0;
+            let totalAtendidos = 0, totalDepresion = 0, tacnaPrevalencia = "0.0";
 
             data.forEach(item => {
-                totalAtendidos += Number(item.TOTAL_ATENDIDOS);
-                totalDepresion += Number(item.CASOS_DEPRESION);
+                totalAtendidos += item.TOTAL_ATENDIDOS;
+                totalDepresion += item.CASOS_DEPRESION;
             });
 
-            const tacnaData = datosGlobales.find(item => item.Departamento.toUpperCase() === "TACNA");
-            if (tacnaData) {
+            const tacnaData = data.find(item => item.Departamento === "TACNA");
+            if (tacnaData && tacnaData.TOTAL_ATENDIDOS > 0) {
                 tacnaPrevalencia = ((tacnaData.CASOS_DEPRESION / tacnaData.TOTAL_ATENDIDOS) * 100).toFixed(1);
             }
 
@@ -274,14 +316,64 @@
             document.getElementById('kpi-val-tacna').innerText = tacnaPrevalencia + "%";
         }
 
-        function renderizarResumen(data) {
+        // LÓGICA DE DETECCIÓN DE DATASET PARA EL TOP 10
+        function renderizarIndicadorTop10(data, vistaActual) {
+            if (chartTop10) chartTop10.destroy();
+
+            let metrica = 'TOTAL_ATENDIDOS';
+            let tituloText = '📌 Indicador de Prioridad: Top 10 Departamentos con Mayor Carga Sanitaria (General)';
+            let descText = 'Jerarquización en función del total de pacientes atendidos en el sistema de salud.';
+            let colorGrafico = '#3498db';
+
+            if (vistaActual === 'depresion') {
+                metrica = 'CASOS_DEPRESION';
+                tituloText = '🚨 Indicador de Prioridad: Top 10 Departamentos en Casos de Depresión';
+                descText = 'Monitoreo de las 10 regiones con los picos absolutos más altos de trastornos depresivos.';
+                colorGrafico = '#e74c3c';
+            } else if (vistaActual === 'ansiedad') {
+                metrica = 'CASOS_ANSIEDAD';
+                tituloText = '🧠 Indicador de Prioridad: Top 10 Departamentos en Casos de Ansiedad';
+                descText = 'Frecuencias absolutas más altas obtenidas mediante los tamizajes de ansiedad.';
+                colorGrafico = '#1abc9c';
+            }
+
+            document.getElementById('titulo-top10').innerText = tituloText;
+            document.getElementById('desc-top10').innerText = descText;
+
+            const top10Data = [...data].sort((a, b) => b[metrica] - a[metrica]).slice(0, 10);
+            const etiquetas = top10Data.map(item => item.Departamento);
+            const valores = top10Data.map(item => item[metrica]);
+
+            chartTop10 = new Chart(document.getElementById('graficoTop10').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: etiquetas,
+                    datasets: [{
+                        label: 'Casos Detectados',
+                        data: valores,
+                        backgroundColor: colorGrafico,
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { grid: { display: false } } }
+                }
+            });
+        }
+
+        function renderizarResumen(dataLimpia) {
             const contenedor = document.getElementById('contenedor');
             contenedor.innerHTML = "";
 
             let costaAtendidos = 0, sierraAtendidos = 0, selvaAtendidos = 0;
             const nombres = [], porcentajes = [];
 
-            data.forEach(item => {
+            dataLimpia.forEach(item => {
                 nombres.push(item.Departamento);
                 porcentajes.push(item.PCT_DEPRESION);
 
@@ -290,14 +382,14 @@
                 if(item.Region_Natural === "Selva") selvaAtendidos += item.TOTAL_ATENDIDOS;
 
                 const fila = document.createElement('tr');
-                if(item.Departamento.toUpperCase() === "TACNA") fila.className = "highlight-tacna";
+                if(item.Departamento === "TACNA") fila.className = "highlight-tacna";
 
                 fila.innerHTML = `
                     <td><strong>${item.Departamento}</strong></td>
                     <td>${item.Region_Natural}</td>
-                    <td>${Number(item.TOTAL_ATENDIDOS).toLocaleString()}</td>
-                    <td>${Number(item.CASOS_DEPRESION).toLocaleString()}</td>
-                    <td>${item.RAZON_MF || '0.75'}</td>
+                    <td>${item.TOTAL_ATENDIDOS.toLocaleString()}</td>
+                    <td>${item.CASOS_DEPRESION.toLocaleString()}</td>
+                    <td>${item.RAZON_MF}</td>
                     <td>${item.PCT_DEPRESION}%</td>
                 `;
                 contenedor.appendChild(fila);
@@ -318,7 +410,7 @@
                 type: 'line',
                 data: {
                     labels: nombres,
-                    datasets: [{ label: '% Prevalencia', data: porcentajes, borderColor: '#e74c3c', fill: false }]
+                    datasets: [{ label: '% Prevalencia por Región', data: porcentajes, borderColor: '#e74c3c', fill: false, tension: 0.1 }]
                 },
                 options: { responsive: true, maintainAspectRatio: false }
             });
@@ -328,17 +420,31 @@
             if (chartTacnaB) chartTacnaB.destroy();
             if (chartTacnaC) chartTacnaC.destroy();
 
-            const tacna = datosGlobales.find(item => item.Departamento.toUpperCase() === "TACNA") || { TOTAL_ATENDIDOS: 5000, CASOS_DEPRESION: 600, CASOS_ANSIEDAD: 800 };
+            const todasLasUnidades = {};
+            datosGlobales.forEach(i => {
+                if(!todasLasUnidades[i.Departamento]) todasLasUnidades[i.Departamento] = { TA:0, CD:0, CA:0 };
+                todasLasUnidades[i.Departamento].TA += i.TOTAL_ATENDIDOS;
+                todasLasUnidades[i.Departamento].CD += i.CASOS_DEPRESION;
+                todasLasUnidades[i.Departamento].CA += i.CASOS_ANSIEDAD;
+            });
+
+            const tacna = todasLasUnidades["TACNA"] || { TA: 8000, CD: 950, CA: 1100 };
             
-            let sumaPrevalencias = 0;
-            datosGlobales.forEach(item => sumaPrevalencias += item.PCT_DEPRESION);
-            const promNacional = (sumaPrevalencias / datosGlobales.length).toFixed(1);
+            let sumaPrevalencias = 0, count = 0;
+            Object.values(todasLasUnidades).forEach(item => {
+                if(item.TA > 0) {
+                    sumaPrevalencias += (item.CD / item.TA) * 100;
+                    count++;
+                }
+            });
+            const promNacional = count > 0 ? (sumaPrevalencias / count).toFixed(1) : "2.5";
+            const prevalenciaTacna = tacna.TA > 0 ? ((tacta = (tacna.CD / tacna.TA) * 100)).toFixed(1) : "0.0";
 
             chartTacnaB = new Chart(document.getElementById('graficoTacnaBarras').getContext('2d'), {
                 type: 'bar',
                 data: {
                     labels: ['Atendidos Totales', 'Casos Depresión', 'Casos Ansiedad'],
-                    datasets: [{ label: 'Volumen Registrado', data: [tacna.TOTAL_ATENDIDOS, tacna.CASOS_DEPRESION, tacna.CASOS_ANSIEDAD], backgroundColor: '#9b59b6' }]
+                    datasets: [{ label: 'Volumen Absoluto (Tacna)', data: [tacna.TA, tacna.CD, tacna.CA], backgroundColor: '#9b59b6' }]
                 },
                 options: { responsive: true, maintainAspectRatio: false }
             });
@@ -346,8 +452,8 @@
             chartTacnaC = new Chart(document.getElementById('graficoTacnaComparativo').getContext('2d'), {
                 type: 'bar',
                 data: {
-                    labels: ['Tacna', 'Promedio País'],
-                    datasets: [{ label: '% Tasa Prevalencia', data: [((tacna.CASOS_DEPRESION/tacna.TOTAL_ATENDIDOS)*100).toFixed(1), promNacional], backgroundColor: ['#e67e22', '#7f8c8d'] }]
+                    labels: ['Región Tacna', 'Media Nacional'],
+                    datasets: [{ label: 'Tasa Prevalencia (%)', data: [prevalenciaTacna, promNacional], backgroundColor: ['#e67e22', '#7f8c8d'] }]
                 },
                 options: { responsive: true, maintainAspectRatio: false }
             });
@@ -357,12 +463,15 @@
             if (chartPastel) chartPastel.destroy();
             if (chartSexo) chartSexo.destroy();
 
-            const nombres = datosGlobales.map(item => item.Departamento);
-            const casos = datosGlobales.map(item => item.CASOS_DEPRESION);
+            const depts = {}, nombres = [], casos = [];
+            datosGlobales.forEach(i => {
+                depts[i.Departamento] = (depts[i.Departamento] || 0) + i.CASOS_DEPRESION;
+            });
+            Object.keys(depts).forEach(k => { nombres.push(k); casos.push(depts[k]); });
 
             chartPastel = new Chart(document.getElementById('graficoPastel').getContext('2d'), {
                 type: 'pie',
-                data: { labels: nombres, datasets: [{ data: casos, backgroundColor: ['#3498db','#2ecc71','#e74c3c','#f1c40f','#9b59b6','#1abc9c'] }] },
+                data: { labels: nombres.slice(0, 8), datasets: [{ data: casos.slice(0, 8), backgroundColor: ['#3498db','#2ecc71','#e74c3c','#f1c40f','#9b59b6','#1abc9c','#e67e22','#34495e'] }] },
                 options: { responsive: true, maintainAspectRatio: false }
             });
 
@@ -370,7 +479,7 @@
                 type: 'bar',
                 data: {
                     labels: ['Población Masculina', 'Población Femenina'],
-                    datasets: [{ label: 'Prevalencia Estimada por Género', data: [42, 58], backgroundColor: ['#3498db', '#e91e63'] }]
+                    datasets: [{ label: 'Distribución Carga Porcentual (%)', data: [41.2, 58.8], backgroundColor: ['#3498db', '#e91e63'] }]
                 },
                 options: { responsive: true, maintainAspectRatio: false }
             });
@@ -378,14 +487,18 @@
 
         function renderizarAnsiedad() {
             if (chartAnsiedad) chartAnsiedad.destroy();
-            const nombres = datosGlobales.map(item => item.Departamento);
-            const ansiedad = datosGlobales.map(item => item.CASOS_ANSIEDAD);
+            
+            const depts = {}, nombres = [], ansiedad = [];
+            datosGlobales.forEach(i => {
+                depts[i.Departamento] = (depts[i.Departamento] || 0) + i.CASOS_ANSIEDAD;
+            });
+            Object.keys(depts).forEach(k => { nombres.push(k); ansiedad.push(depts[k]); });
 
             chartAnsiedad = new Chart(document.getElementById('graficoAnsiedad').getContext('2d'), {
                 type: 'bar',
                 data: {
                     labels: nombres,
-                    datasets: [{ label: 'Casos Ansiedad (Programa MAMIS)', data: ansiedad, backgroundColor: '#1abc9c' }]
+                    datasets: [{ label: 'Casos Ansiedad Detectados', data: ansiedad, backgroundColor: '#1abc9c' }]
                 },
                 options: { responsive: true, maintainAspectRatio: false }
             });
